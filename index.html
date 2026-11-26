@@ -1603,9 +1603,10 @@ This typically indicates that your device does not have a healthy Internet conne
     if (r <= 0.8) return 'general purpose, the usual choice';
     return 'roughing and heavy feeds; strong corner, needs a rigid set-up';
   }
-  function geoNote(g) {
+  function geoNote(g, waltec) {
     var x = String(g || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!x) return '';
+    if (waltec !== false && WT_CB[x]) return WT_CB[x];
     if (/AL|AK|ALU/.test(x)) return 'polished, sharp chip breaker for aluminium and non-ferrous metals';
     if (/^[PMKNSH]?F/.test(x)) return 'usually a finishing chip breaker (light depth of cut and feed)';
     if (/^[PMKNSH]?M/.test(x)) return 'usually a medium-cutting chip breaker';
@@ -1630,6 +1631,66 @@ This typically indicates that your device does not have a healthy Internet conne
     if (rc) { var r = rc === '00' ? 0 : (+rc) / 10; out.push([rc, (r ? fmt(r) + ' mm corner radius: ' : '') + radiusNote(r)]); }
     return out;
   }
+
+
+  // ------------------------------------------------------------------ Waltec grades and chipbreakers (Waltec catalogue 2026-27, section A and page 12)
+  // m: 2 = a recommended grade for that material in the catalogue's selection tables, 1 = within the grade's ISO range or "also" use, 0 = not made for it
+  function G(c, iso, op, vc, m6, d) { return { c: c, iso: iso, op: op, vc: vc, m: { P: m6[0], M: m6[1], K: m6[2], N: m6[3], S: m6[4], H: m6[5] }, d: d }; }
+  var WT = {
+    WT8030: G('CVD', 'P05–20', 'Finishing', '170–450', [2, 1, 0, 0, 0, 0], 'High-speed finishing of steel and cast steel; also stainless steel.'),
+    WT8050: G('CVD', 'P10–30', 'Semi-finishing', '150–420', [2, 1, 0, 0, 0, 0], 'The general-purpose steel grade: semi-finishing and light roughing of steel and cast steel; also stainless steel.'),
+    WT8070: G('CVD', 'P15–35', 'Roughing', '120–360', [2, 0, 0, 0, 0, 0], 'Light roughing and roughing of steel and cast steel; resists deformation under heavy cuts.'),
+    WT8230: G('CVD', 'P01–20', 'Finishing', '210–460', [2, 0, 0, 0, 0, 0], 'Long-life series: long tool life when finishing steel at high cutting speed.'),
+    WT8250: G('CVD', 'P05–25', 'Semi-finishing', '170–460', [2, 0, 0, 0, 0, 0], 'Long-life series: first choice for semi-finishing steel, with longer life than WT8050.'),
+    WT8270: G('CVD', 'P10–30', 'Roughing', '120–360', [2, 1, 0, 0, 0, 0], 'Long-life series: tough roughing grade for steel and cast steel (also stainless); handles forging skin and interrupted cuts.'),
+    WT8430: G('CVD', 'P01–20', 'Finishing', '210–460', [2, 1, 1, 0, 0, 0], 'High-speed series: high-speed finishing of steel; also stainless steel and cast iron.'),
+    WT8450: G('CVD', 'P05–25', 'Semi-finishing', '170–460', [2, 1, 1, 0, 0, 0], 'High-speed series: high-speed semi-finishing and finishing of steel; also stainless steel and cast iron.'),
+    WT8470: G('CVD', 'P10–30', 'Roughing', '120–360', [2, 1, 1, 0, 0, 0], 'High-speed series: roughing of steel; also stainless steel and cast iron.'),
+    WT8660: G('CVD', 'M10–30', 'Finishing · milling', '100–270', [0, 2, 0, 0, 0, 0], 'Finish turning of stainless steel; roughing milling of stainless steel.'),
+    WT8680: G('CVD', 'P25–40 M20–35', 'Semi-finishing · milling', '100–270', [2, 2, 0, 0, 0, 0], 'Semi-finish turning of stainless steel; roughing milling of steel and stainless steel.'),
+    WT8700: G('CVD', 'P25–40 M20–35', 'Roughing · milling', '100–270', [2, 2, 0, 0, 0, 0], 'Toughest stainless grade: rough turning of stainless steel; roughing milling of steel and stainless steel.'),
+    WT6210: G('CVD', 'K01–15', 'Finishing', '200–480', [0, 0, 2, 0, 0, 0], 'Finishing and semi-finishing of grey, ductile (SG) and high-strength cast iron at high speed.'),
+    WT6230: G('CVD', 'K05–25', 'Semi-finishing', '160–430', [0, 0, 2, 0, 0, 0], 'First choice for ductile (SG) iron; also semi-finishing and finishing milling of cast iron.'),
+    WT6250: G('CVD', 'K10–30', 'Roughing', '130–360', [0, 0, 2, 0, 0, 0], 'Roughing of cast iron in turning; semi-finishing and roughing milling of cast iron.'),
+    WT6410: G('CVD black', 'K01–15', 'Finishing', '210–500', [0, 0, 2, 0, 0, 0], 'Black series: high-speed finishing of cast iron (up to 30–40% faster and 40–50% longer life than standard cast-iron grades).'),
+    WT6430: G('CVD black', 'K05–25', 'Semi-finishing', '180–430', [0, 0, 2, 0, 0, 0], 'Black series: first choice for high-speed semi-finishing of grey and SG iron.'),
+    WT5115: G('CVD black', 'K10–30', 'Roughing', '130–360', [0, 0, 2, 0, 0, 0], 'Black series: tough grade for roughing cast iron and interrupted cuts, including flat-top inserts.'),
+    WT4280: G('PVD', 'P05–25 M05–25 K05–25 N01–20 S01–15 H01–30', 'Universal (finishing to semi-finishing)', 'see each section', [2, 2, 1, 1, 2, 2], 'Universal grade: steel, stainless, heat-resistant alloys and hardened steel; also cast iron and non-ferrous. Standard grade for threading and grooving.'),
+    WT4260: G('PVD', 'P05–25 M05–25', 'Semi-finishing', '160–360 (P) · 120–240 (M)', [2, 2, 0, 0, 0, 0], 'Tough and very stable: semi-finishing of steel and stainless steel, light to medium milling and threading.'),
+    WT2030: G('PVD', 'P01–20 M01–15 K05–20 S01–15', 'Finishing', '', [1, 2, 2, 0, 2, 0], 'Finishing of stainless steel, heat-resistant alloys and titanium; finishing milling of cast iron.'),
+    WT2010: G('PVD', 'M01–10', 'Finishing', '', [0, 2, 0, 0, 0, 0], 'Sharp finishing grade for stainless steel.'),
+    WT2410: G('PVD', 'M01–10', 'Finishing', '', [0, 2, 0, 0, 0, 0], 'Finishing grade for stainless steel.'),
+    WT2430: G('PVD', 'M01–15', 'Finishing', '150–280', [0, 2, 0, 0, 0, 0], 'Finishing grade for stainless steel at higher cutting speeds; finishing milling of stainless.'),
+    WT2070: G('PVD', 'P10–30 M15–35', 'Roughing', '', [2, 2, 0, 0, 0, 0], 'Roughing of steel and stainless steel; semi-finishing and roughing milling of stainless steel.'),
+    WT2470: G('PVD', 'M15–35', 'Roughing', '80–100', [0, 2, 0, 0, 0, 0], 'Tough grade for roughing stainless steel at low cutting speeds.'),
+    WT2650: G('PVD', 'S · H', 'Finishing', 'start low', [0, 0, 0, 0, 2, 2], 'Double-layer coating for hardened materials and heat-resistant super-alloys.'),
+    WT302: G('Uncoated', 'P01–15', 'Semi-finishing', '120–300', [2, 0, 0, 0, 0, 0], 'Uncoated carbide for semi-finishing steel; good for low speeds and unstable set-ups.'),
+    WT402: G('Uncoated', 'P05–25', 'Roughing', '90–280', [2, 0, 0, 0, 0, 0], 'Tough uncoated carbide for harsh, low-speed and high-feed machining of steel.'),
+    WT002: G('Uncoated', 'K01–10 N01–15', 'Finishing', '110–160 (K) · 120–1800 (N)', [0, 0, 2, 2, 0, 0], 'Fine-grain uncoated carbide: finishing cast iron; aluminium and non-ferrous metals (AC inserts).'),
+    WT102: G('Uncoated', 'K01–20 N05–25', 'Semi-finishing', '', [0, 0, 2, 2, 0, 0], 'Uncoated carbide for cast iron and non-ferrous metals; aluminium milling (AH inserts).'),
+    WT202: G('Uncoated', 'K05–25', 'Semi-finishing · roughing', '70–120', [0, 0, 2, 1, 0, 0], 'Tough uncoated carbide for cast iron, low speeds and unstable cuts; also plastics, wood and rubber.'),
+    WT8060: G('CVD', 'P', 'Milling', '', [2, 0, 0, 0, 0, 0], 'CVD milling grade for steel; standard grade for flat-top face-milling inserts.'),
+    WT8080: G('CVD', 'P', 'Milling', '', [2, 0, 0, 0, 0, 0], 'CVD milling grade for steel, used on high-feed and large shoulder-milling inserts.')
+  };
+  var WT_CB = {
+    GF: 'Waltec GF: finishing steel (depth 0.3–2 mm, feed 0.06–0.30 mm/rev)',
+    GM: 'Waltec GM: semi-finishing steel, strong edge, also cast iron (depth 1.5–5 mm, feed 0.15–0.50)',
+    GS: 'Waltec GS: semi-finishing steel with low cutting force, ductile alloy steel (depth 1.5–5 mm, feed 0.15–0.50)',
+    GR: 'Waltec GR: roughing steel and cast iron (depth 3–12 mm, feed 0.30–0.80); single-sided GR for heavy roughing, forgings and castings with scale',
+    STD: 'Waltec STD: universal straight chip groove for steel, stainless and cast iron (depth 1.5–5 mm, feed 0.15–0.50)',
+    BF: 'Waltec BF: finishing stainless steel, sharp edge, no work hardening (depth 0.05–1 mm, feed 0.05–0.30)',
+    BS: 'Waltec BS: light cutting of stainless steel, sharp edge (depth 1–4 mm, feed 0.15–0.50)',
+    BM: 'Waltec BM: semi-finishing stainless steel, reduces built-up edge (depth 1.5–5 mm, feed 0.15–0.30)',
+    BR: 'Waltec BR: roughing stainless steel at high feeds',
+    UF: 'Waltec UF: super-finishing steel and stainless with small depths and feeds',
+    KR: 'Waltec KR: roughing cast iron, strong edge (depth 5–15 mm, feed 0.30–1.00)',
+    FLAT: 'flat top, no chip breaker: cast iron and interrupted cuts (negative); sharp ground edge for cast iron, non-ferrous and finishing (positive)',
+    HF: 'Waltec HF: finishing on positive inserts, steel and cast iron',
+    HM: 'Waltec HM: semi-finishing on positive inserts, steel and cast iron',
+    HR: 'Waltec HR: roughing on positive inserts, steel, stainless and cast iron',
+    AC: 'Waltec AC: ground, polished, high positive rake for aluminium',
+    AH: 'Waltec AH: aluminium milling'
+  };
 
   // ------------------------------------------------------------------ the knowledge, by category
   function threadPitch(p) {
@@ -1732,7 +1793,7 @@ This typically indicates that your device does not have a healthy Internet conne
         x.uses = [hit || 'Fits indexable milling cutters made for this insert type and size'];
         if (mt) x.parts.push([mt, 'insert type: the cutter must be made for ' + mt + ' inserts']);
         if (msz) x.parts.push([msz, 'insert size (the cutter must take the same size, e.g. 11 or 16)']);
-        if (mg) x.parts.push([mg, geoNote(mg)]);
+        if (mg) x.parts.push([mg, geoNote(mg, !brand || /waltec/i.test(brand))]);
         x.tips = ['Tighten the screw to the right torque and clean the seat when indexing', 'Use all inserts in a cutter from the same batch and edge state'];
         x.matNote = grade ? '' : 'Depends on the grade.';
       } else {
@@ -1741,12 +1802,12 @@ This typically indicates that your device does not have a healthy Internet conne
         var first = (it4.toUpperCase().match(/[A-Z]/) || [''])[0];
         x.uses = [first && SHAPE[first] && SHAPE[first][1] ? cap(SHAPE[first][1]) : 'External and internal turning on CNC lathes'];
         x.parts = isoParts(it4, sr);
-        if (geo) x.parts.push([geo, geoNote(geo)]);
+        if (geo) x.parts.push([geo, geoNote(geo, !brand || /waltec/i.test(brand))]);
         var cl = (it4.toUpperCase().match(/^[A-Z]([A-Z])/) || [])[1];
         x.tips = [cl === 'N' ? 'Negative insert: fits lever-lock / top-clamp holders such as PCLNR, MWLNR, PDJNR (same shape and size)' : cl ? 'Positive insert: fits screw-clamp holders and boring bars such as SCLCR, SDJCR, SVJCR (same shape, clearance and size)' : 'Use a holder made for the same shape, clearance and size'];
         x.matNote = grade ? '' : 'Depends on the grade.';
       }
-      if (x.grade) x.parts.push([x.grade, 'grade (carbide type and coating): decides which materials it suits']);
+      if (x.grade) { var wg = WT[gkey(x.grade)]; x.parts.push([x.grade, wg ? wg.c + ' grade, ISO ' + wg.iso + ', ' + wg.op.toLowerCase() + (wg.vc ? ', cutting speed ' + wg.vc + (/\d/.test(wg.vc) ? ' m/min' : '') : '') : 'grade (carbide type and coating): decides which materials it suits']); }
       if (brand) x.head = brand;
       return x;
     }
@@ -2062,7 +2123,7 @@ This typically indicates that your device does not have a healthy Internet conne
       w.appendChild(ch);
     });
     var box = el('div'); box.appendChild(w);
-    var key = el('div', 'smx-key', '\u2713 good   ~ possible   \u2715 avoid'); box.appendChild(key);
+    var key = el('div', 'smx-key', '\u2713 good   ~ also works   \u2715 not made for it'); box.appendChild(key);
     if (note) box.appendChild(el('div', 'smx-p', note));
     return box;
   }
@@ -2100,15 +2161,18 @@ This typically indicates that your device does not have a healthy Internet conne
       // materials
       var gk = gkey(x.grade), gn = gk ? notes.g[gk] : null;
       var mats = x.mats, mnote = x.matNote;
+      var wg2 = gk ? WT[gk] : null;
       if (gn) { mats = { P: num(gn.P), M: num(gn.M), K: num(gn.K), N: num(gn.N), S: num(gn.S), H: num(gn.H) }; mnote = (gn.t ? gn.t + ' ' : '') + '(Grade ' + x.grade + ', from the shop\u2019s grade notes)'; }
+      else if (wg2) { mats = wg2.m; mnote = x.grade + ': ' + wg2.d + ' (Waltec catalogue 2026\u201327)'; }
+      else if (gk && /^WT/.test(gk)) mnote = 'Grade ' + x.grade + ' is not in the Waltec 2026\u201327 catalogue.';
       var s1 = x.noMats ? el('div') : section(box, 'Use on');
       if (mats && MATS.some(function (mm) { return mats[mm[0]] !== null && mats[mm[0]] !== undefined; })) s1.appendChild(matRow(mats, mnote));
       else s1.appendChild(el('div', 'smx-p', mnote || (x.grade ? 'Depends on the grade (' + x.grade + ').' : 'Not set for this type.')));
       if (gk && owner) {
-        var eb = el('button', 'smx-link', gn ? 'Edit what grade ' + x.grade + ' is for' : 'Set what grade ' + x.grade + ' is for'); eb.type = 'button';
-        eb.onclick = function () { gradeEditor(s1, x.grade, gn); eb.remove(); };
+        var eb = el('button', 'smx-link', gn || wg2 ? 'Change what grade ' + x.grade + ' is for' : 'Set what grade ' + x.grade + ' is for'); eb.type = 'button';
+        eb.onclick = function () { gradeEditor(s1, x.grade, gn || (wg2 ? wg2.m : null)); eb.remove(); };
         s1.appendChild(eb);
-      } else if (gk && !gn) s1.appendChild(el('div', 'smx-key', 'The owner can add what each grade is for.'));
+      } else if (gk && !gn && !wg2) s1.appendChild(el('div', 'smx-key', 'The owner can add what this grade is for.'));
       if (x.uses && x.uses.length) { var s2 = section(box, 'Best for'); var ul = el('ul', 'smx-ul'); x.uses.forEach(function (u) { ul.appendChild(el('li', '', u)); }); s2.appendChild(ul); }
       if (x.parts && x.parts.length) {
         var s3 = section(box, 'What the code means'); var tb = el('div', 'smx-parts');
