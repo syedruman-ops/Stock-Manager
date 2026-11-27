@@ -1635,7 +1635,7 @@ This typically indicates that your device does not have a healthy Internet conne
 
   // ------------------------------------------------------------------ Waltec grades and chipbreakers (Waltec catalogue 2026-27, section A and page 12)
   // m: 2 = a recommended grade for that material in the catalogue's selection tables, 1 = within the grade's ISO range or "also" use, 0 = not made for it
-  function G(c, iso, op, vc, m6, d) { return { c: c, iso: iso, op: op, vc: vc, m: { P: m6[0], M: m6[1], K: m6[2], N: m6[3], S: m6[4], H: m6[5] }, d: d }; }
+  function G(c, iso, op, vc, m6, d, src) { return { c: c, iso: iso, op: op, vc: vc, m: { P: m6[0], M: m6[1], K: m6[2], N: m6[3], S: m6[4], H: m6[5] }, d: d, src: src || 'Waltec catalogue 2026\u201327' }; }
   var WT = {
     WT8030: G('CVD', 'P05–20', 'Finishing', '170–450', [2, 1, 0, 0, 0, 0], 'High-speed finishing of steel and cast steel; also stainless steel.'),
     WT8050: G('CVD', 'P10–30', 'Semi-finishing', '150–420', [2, 1, 0, 0, 0, 0], 'The general-purpose steel grade: semi-finishing and light roughing of steel and cast steel; also stainless steel.'),
@@ -1672,6 +1672,30 @@ This typically indicates that your device does not have a healthy Internet conne
     WT8060: G('CVD', 'P', 'Milling', '', [2, 0, 0, 0, 0, 0], 'CVD milling grade for steel; standard grade for flat-top face-milling inserts.'),
     WT8080: G('CVD', 'P', 'Milling', '', [2, 0, 0, 0, 0, 0], 'CVD milling grade for steel, used on high-feed and large shoulder-milling inserts.')
   };
+
+  // grades that are only in the Waltec insert grade chart (4 pages); each is listed there for one ISO range
+  var CH = 'Waltec grade chart';
+  [
+    [['WT8630'], 'CVD', 'P01–P10', 'Finishing', [2, 0, 0, 0, 0, 0], 'Finishing turning of steel.'],
+    [['WT8650'], 'CVD', 'P10–P20', 'Semi-finishing', [2, 0, 0, 0, 0, 0], 'Semi-finishing turning of steel.'],
+    [['WT8670'], 'CVD', 'P30–P40', 'Roughing', [2, 0, 0, 0, 0, 0], 'Roughing turning of steel.'],
+    [['WT3250'], 'PVD', 'M01–M10 (turning, milling) · P10–P20 (milling)', 'Finishing (stainless) · milling', [2, 2, 0, 0, 0, 0], 'Finishing turning and milling of stainless steel; semi-finishing milling of steel.'],
+    [['WT3050'], 'PVD', 'P30–P40 · K10–K20 (milling)', 'Milling', [2, 0, 2, 0, 0, 0], 'Milling grade: roughing of steel and semi-finishing of cast iron.'],
+    [['W7610', 'WT7610'], 'CVD', 'K01–K10', 'Finishing', [0, 0, 2, 0, 0, 0], 'Finishing turning of cast iron (printed as W7610 in the chart).'],
+    [['W7630', 'WT7630'], 'CVD', 'K10–K20', 'Semi-finishing', [0, 0, 2, 0, 0, 0], 'Semi-finishing turning of cast iron (printed as W7630 in the chart).'],
+    [['WT6430K'], 'CVD', 'K10–K20', 'Semi-finishing', [0, 0, 2, 0, 0, 0], 'Semi-finishing turning of cast iron (a separate grade from WT6430).'],
+    [['W5225', 'WT5225'], 'CVD', 'K20–K30', 'Roughing', [0, 0, 2, 0, 0, 0], 'Roughing turning of cast iron (printed as W5225 in the chart).'],
+    [['WT7650'], 'CVD', 'K20–K30', 'Roughing', [0, 0, 2, 0, 0, 0], 'Roughing turning of cast iron.'],
+    [['WK001'], 'Uncoated', 'N01–N10', 'Finishing', [0, 0, 0, 2, 0, 0], 'Uncoated grade for finishing aluminium and other non-ferrous metals (turning and milling).'],
+    [['WK101'], 'Uncoated', 'N20–N30', 'Roughing', [0, 0, 0, 2, 0, 0], 'Uncoated grade for roughing aluminium and other non-ferrous metals (turning and milling).'],
+    [['WT3650'], 'PVD', 'S01–S10', 'Finishing', [0, 0, 0, 0, 2, 0], 'Finishing of titanium and heat-resistant alloys (turning and milling).'],
+    [['WT3620'], 'PVD', 'S01–S10', 'Finishing', [0, 0, 0, 0, 2, 0], 'Finishing of titanium and heat-resistant alloys (turning and milling).'],
+    [['WT2420'], 'PVD', 'S20–S30', 'Roughing', [0, 0, 0, 0, 2, 0], 'Roughing of titanium and heat-resistant alloys (turning and milling).'],
+    [['WT2500'], 'PVD', 'S20–S30', 'Roughing', [0, 0, 0, 0, 2, 0], 'Roughing of titanium and heat-resistant alloys (turning and milling).'],
+    [['WT2610'], 'PVD', 'H01–H10', 'Finishing', [0, 0, 0, 0, 0, 2], 'Finishing of hardened steel and other very hard materials (turning and milling).'],
+    [['WT3410'], 'PVD', 'H10–H20', 'Semi-finishing', [0, 0, 0, 0, 0, 2], 'Semi-finishing of hardened steel and other very hard materials (turning and milling).'],
+    [['WT3450'], 'PVD', 'H10–H20', 'Semi-finishing', [0, 0, 0, 0, 0, 2], 'Semi-finishing of hardened steel and other very hard materials (turning and milling).']
+  ].forEach(function (r) { r[0].forEach(function (k) { if (!WT[k]) WT[k] = G(r[1], r[2], r[3], '', r[4], r[5], CH); }); });
   var WT_CB = {
     GF: 'Waltec GF: finishing steel (depth 0.3–2 mm, feed 0.06–0.30 mm/rev)',
     GM: 'Waltec GM: semi-finishing steel, strong edge, also cast iron (depth 1.5–5 mm, feed 0.15–0.50)',
@@ -2163,8 +2187,8 @@ This typically indicates that your device does not have a healthy Internet conne
       var mats = x.mats, mnote = x.matNote;
       var wg2 = gk ? WT[gk] : null;
       if (gn) { mats = { P: num(gn.P), M: num(gn.M), K: num(gn.K), N: num(gn.N), S: num(gn.S), H: num(gn.H) }; mnote = (gn.t ? gn.t + ' ' : '') + '(Grade ' + x.grade + ', from the shop\u2019s grade notes)'; }
-      else if (wg2) { mats = wg2.m; mnote = x.grade + ': ' + wg2.d + ' (Waltec catalogue 2026\u201327)'; }
-      else if (gk && /^WT/.test(gk)) mnote = 'Grade ' + x.grade + ' is not in the Waltec 2026\u201327 catalogue.';
+      else if (wg2) { mats = wg2.m; mnote = x.grade + ': ' + wg2.d + ' (' + wg2.src + ')'; }
+      else if (gk && /^W[TK]?\d/.test(gk)) mnote = 'Grade ' + x.grade + ' is not in the Waltec catalogue or grade chart.';
       var s1 = x.noMats ? el('div') : section(box, 'Use on');
       if (mats && MATS.some(function (mm) { return mats[mm[0]] !== null && mats[mm[0]] !== undefined; })) s1.appendChild(matRow(mats, mnote));
       else s1.appendChild(el('div', 'smx-p', mnote || (x.grade ? 'Depends on the grade (' + x.grade + ').' : 'Not set for this type.')));
